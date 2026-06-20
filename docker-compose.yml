@@ -1,0 +1,38 @@
+version: "3.9"
+
+services:
+  file-similarity-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: file-similarity-app
+    image: file-similarity-app:latest
+
+    # load .env
+    env_file:
+      - .env
+
+    ports:
+      - "${SERVER_PORT:-8080}:8080"
+
+    volumes:
+      - ${HOST_DATA_DIR:-./data}:/data:ro
+
+    restart: unless-stopped
+
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/api/v1/similarity/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+    # resource limits for containers running 10M word files
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: "2.0"
+        reservations:
+          memory: 512M
+          cpus: "1.0"
